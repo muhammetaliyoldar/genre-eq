@@ -1,6 +1,6 @@
 #!/bin/bash
-# SteelSeries Arctis Nova 3P Wireless - Ubuntu/PipeWire Bluetooth düzeltmeleri,
-# EasyEffects presetleri, hızlı preset geçişi ve Dynamic Music Pill. Hangilerinin
+# Bluetooth kulaklık (SteelSeries Arctis Nova 3P, Huawei FreeBuds Pro 5) - Ubuntu/PipeWire düzeltmeleri,
+# kulaklığa göre EasyEffects presetleri, hızlı preset geçişi ve Dynamic Music Pill. Hangilerinin
 # kurulacağını başta sorar. Normal kullanıcı olarak çalıştır (sudo ile DEĞİL);
 # gerektiğinde sudo kendisi sorulur.
 set -e
@@ -19,8 +19,10 @@ if [ "$(id -u)" -eq 0 ]; then
 fi
 
 echo "Hangi parçalar kurulsun? (Enter = evet, h = hayır)"
-ask "Bağlantı düzeltmeleri: sadece SBC codec, güç tasarrufu kapalı, otomatik bağlanma" && DO_BT=1
-[ -n "$DO_BT" ] && ask "  Bluetooth mikrofonu kapatılsın mı? (test edilen ayar; açık kalırsa kopmalar geri gelebilir)" && MIC_OFF=1
+ask "Bağlantı düzeltmeleri: güç tasarrufu kapalı, otomatik bağlanma, codec ayarı" && DO_BT=1
+# Codec listesi WirePlumber'da bilgisayar başına tek ayar (kulaklık başına olmuyor)
+[ -n "$DO_BT" ] && ask "  Bu bilgisayara Arctis Nova 3P bağlanacak mı? (codec SBC'ye kilitlenir: Arctis LDAC/aptX sorgusunda kapanıyor; FreeBuds da SBC'ye düşer. Hayır: kulaklığın sunduğu en iyi codec)" && ARCTIS=1
+[ -n "$ARCTIS" ] && ask "  Bluetooth mikrofonu kapatılsın mı? (test edilen ayar; açık kalırsa kopmalar geri gelebilir)" && MIC_OFF=1
 ask "Ses presetleri: EasyEffects, tür presetleri ve Ctrl+Alt kısayolları" && DO_EE=1
 [ -n "$DO_EE" ] && ask "  Spotify'da çalan şarkının türüne göre preset kendiliğinden değişsin mi? (sanatçı ve şarkı adı Deezer ve MusicBrainz'e sorulur)" && DO_GENRE=1
 if [ -n "$DO_GENRE" ]; then
@@ -70,31 +72,24 @@ if [ -n "$DO_BT" ]; then
         say "Realtek rtw88/rtw89 WiFi kartı yok, WiFi düzeltmeleri atlandı (bu bilgisayarda gerekmiyor)"
     fi
 
-    # 2) WirePlumber: sadece SBC; mikrofon kapatılırsa ayrıca sadece A2DP. Format sürüme göre
+    # 2) WirePlumber: Arctis varsa sadece SBC; mikrofon kapatılırsa ayrıca sadece A2DP. Format sürüme göre
     #    değişiyor. İki dosyadan biri kurulur, diğeri silinir (ikisi birden yüklenirse mikrofon kapalı kalır).
-    if [ -n "$MIC_OFF" ]; then
-        WP_FILE=51-arctis-a2dp-only; WP_OLD=51-arctis-sbc-only
-    else
-        WP_FILE=51-arctis-sbc-only; WP_OLD=51-arctis-a2dp-only
-    fi
+    #    Arctis yoksa ikisi de silinir: WirePlumber varsayılanı, kulaklığın desteklediği en iyi codec.
+    rm -f ~/.config/wireplumber/bluetooth.lua.d/51-arctis-{a2dp,sbc}-only.lua \
+          ~/.config/wireplumber/wireplumber.conf.d/51-arctis-{a2dp,sbc}-only.conf
+    [ -n "$MIC_OFF" ] && WP_FILE=51-arctis-a2dp-only || WP_FILE=51-arctis-sbc-only
     WP_VER=$(wireplumber --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+' | head -1)
-    case "$WP_VER" in
-        0.4)
-            say "WirePlumber 0.4 -> Lua ayarı kuruluyor ($WP_FILE)"
-            rm -f ~/.config/wireplumber/bluetooth.lua.d/$WP_OLD.lua
-            install -Dm 644 "$DIR/wireplumber/$WP_FILE.lua" \
-                ~/.config/wireplumber/bluetooth.lua.d/$WP_FILE.lua
-            ;;
-        "")
-            warn "WirePlumber bulunamadı, Bluetooth codec ayarı atlandı"
-            ;;
-        *)
-            say "WirePlumber $WP_VER -> .conf ayarı kuruluyor ($WP_FILE)"
-            rm -f ~/.config/wireplumber/wireplumber.conf.d/$WP_OLD.conf
-            install -Dm 644 "$DIR/wireplumber/$WP_FILE.conf" \
-                ~/.config/wireplumber/wireplumber.conf.d/$WP_FILE.conf
-            ;;
-    esac
+    if [ -z "$ARCTIS" ]; then
+        say "Codec kilidi yok: kulaklığın sunduğu en iyi codec kullanılır (FreeBuds Pro 5: LDAC, Huawei uygulamasında 'Ses kalitesi öncelikli' açıksa)"
+    elif [ -z "$WP_VER" ]; then
+        warn "WirePlumber bulunamadı, Bluetooth codec ayarı atlandı"
+    elif [ "$WP_VER" = 0.4 ]; then
+        say "WirePlumber 0.4 -> Lua ayarı kuruluyor ($WP_FILE)"
+        install -Dm 644 "$DIR/wireplumber/$WP_FILE.lua" ~/.config/wireplumber/bluetooth.lua.d/$WP_FILE.lua
+    else
+        say "WirePlumber $WP_VER -> .conf ayarı kuruluyor ($WP_FILE)"
+        install -Dm 644 "$DIR/wireplumber/$WP_FILE.conf" ~/.config/wireplumber/wireplumber.conf.d/$WP_FILE.conf
+    fi
 
     # 3) Oturum açılışında otomatik bağlanma servisi
     say "Otomatik bağlanma servisi kuruluyor"
@@ -117,9 +112,22 @@ elif [ -n "$DO_EE" ] && command -v easyeffects >/dev/null; then
 fi
 
 if [ -n "$EE_DIR" ]; then
-    say "EasyEffects presetleri kuruluyor: Genel + $(ls "$DIR"/easyeffects/output/*.json | grep -vc '/Genel.json$') tür"
+    # Her kulaklığın kendi preset seti var (aynı tür adları, farklı düzeltme). Bağlı kulaklığınki, yoksa eşleşmiş
+    # olanınki, o da yoksa Arctis'inki EasyEffects'e kopyalanır; kulaklık değişince Spotify servisi seti değiştirir.
+    HEADPHONE="Arctis Nova 3P"
+    for filter in Paired Connected; do
+        for d in "$DIR"/easyeffects/output/*/; do
+            d=$(basename "$d")
+            bluetoothctl devices $filter 2>/dev/null | grep -qiF "$d" && HEADPHONE="$d"
+        done
+    done
+    say "EasyEffects presetleri kuruluyor ($HEADPHONE): Genel + $(ls "$DIR/easyeffects/output/$HEADPHONE"/*.json | grep -vc '/Genel.json$') tür"
     mkdir -p "$EE_DIR/output" "$EE_DIR/autoload/output"
-    cp "$DIR"/easyeffects/output/*.json "$EE_DIR/output/"
+    cp "$DIR/easyeffects/output/$HEADPHONE"/*.json "$EE_DIR/output/"
+    rm -rf ~/.local/share/spotify-genre-preset/kulakliklar
+    mkdir -p ~/.local/share/spotify-genre-preset ~/.local/state/spotify-genre-preset
+    cp -r "$DIR/easyeffects/output" ~/.local/share/spotify-genre-preset/kulakliklar
+    printf '%s' "$HEADPHONE" > ~/.local/state/spotify-genre-preset/kulaklik
     install -Dm 644 "$DIR/genres.json" ~/.local/share/spotify-genre-preset/genres.json  # menü, kısayollar ve servis okur
 
     # Bu reponun eski sürümündeki presetler silinmez, kenara alınır; 100 türlük sürümden ana türlere
@@ -136,7 +144,7 @@ if [ -n "$EE_DIR" ]; then
     done
     [ "$MOVED" -gt 0 ] && say "$MOVED eski preset kenara alındı: $EE_DIR/eski-presetler/"
 
-    MAC=$(bluetoothctl devices 2>/dev/null | grep -i 'Arctis Nova 3P' | awk '{print $2}' | head -1)
+    MAC=$(bluetoothctl devices 2>/dev/null | grep -iF "$HEADPHONE" | awk '{print $2}' | head -1)
     if [ -n "$DO_GENRE" ]; then  # preseti şarkı seçiyor; kulaklık kopup bağlanınca Genel'e dönmesin
         rm -f "$EE_DIR"/autoload/output/bluez_output.*:headphone-output.json
         say "Kulaklık bağlanınca preset değişmeyecek: çalan şarkının preseti kalır"
@@ -145,7 +153,7 @@ if [ -n "$EE_DIR" ]; then
         cat > "$EE_DIR/autoload/output/$NODE:headphone-output.json" <<EOF
 {
     "device": "$NODE",
-    "device-description": "Arctis Nova 3P Wireless",
+    "device-description": "$HEADPHONE",
     "device-profile": "headphone-output",
     "preset-name": "$PRESET"
 }

@@ -1,7 +1,8 @@
 #!/usr/bin/python3
 """Linux ön yüzü: Spotify'da çalan şarkının türüne göre EasyEffects presetini değiştirir.
 
-Şarkı değişimini Spotify'ın MPRIS sinyalinden alır, preseti `easyeffects -l` ile yükler, üst bar menüsünün
+Şarkı değişimini Spotify'ın MPRIS sinyalinden alır, preseti `easyeffects -l` ile yükler. Çıkıştaki kulaklık
+değişince (3 sn'de bir bakar) o kulaklığın preset setini EasyEffects'e kopyalar. Üst bar menüsünün
 (GNOME uzantısı) yazdığı ~/.config/spotify-genre-preset/config.json'u izler. Tür bulma, Spotify hesabı, geçmiş,
 dönem, istatistik ve menü mantığı platformdan bağımsız çekirdekte: files/core/genre_core.py (kurulu:
 ~/.local/share/spotify-genre-preset/genre_core.py).
@@ -10,6 +11,8 @@ Kullanım: spotify-genre-preset                      (servis)
           spotify-genre-preset --login [CLIENT_ID]  (Spotify hesabını bağlar; ID verilmezse kayıtlı olan, o da yoksa sorar)
 """
 import os
+import re
+import shutil
 import subprocess
 import sys
 import threading
@@ -27,6 +30,7 @@ EE_OUTPUT = (os.path.join(GLib.get_user_config_dir(), "easyeffects", "output"), 
              os.path.join(GLib.get_user_data_dir(), "easyeffects", "output"),  # 8+ native, flatpak
              os.path.expanduser("~/.var/app/com.github.wwmm.easyeffects/data/easyeffects/output"))
 MPRIS = "org.mpris.MediaPlayer2.spotify"
+HEADPHONES = os.path.join(GLib.get_user_data_dir(), "spotify-genre-preset", "kulakliklar")  # install.sh kurar
 
 
 class EasyEffects:
@@ -49,6 +53,28 @@ class EasyEffects:
         with open(os.path.join(core.STATE_DIR, "yuklu"), "w") as fh:
             fh.write(name)
 
+    def follow_headphone(self):
+        """Çıkıştaki kulaklık değişince onun preset setini EasyEffects'e kopyalar, çalan preseti yeniden yükler.
+        Tanınmayan çıkışta (hoparlör, HDMI) son kulaklığın seti kalır."""
+        r = subprocess.run(["wpctl", "inspect", "@DEFAULT_AUDIO_SINK@"], capture_output=True, text=True)
+        m = re.search(r'node\.description = "(.*)"', r.stdout)
+        names = sorted(os.listdir(HEADPHONES)) if os.path.isdir(HEADPHONES) else []
+        name = next((n for n in names if m and n.casefold() in m.group(1).casefold()), None)
+        state = os.path.join(core.STATE_DIR, "kulaklik")
+        if not name or name == (open(state).read().strip() if os.path.exists(state) else None):
+            return True
+        for d in (d for d in EE_OUTPUT if os.path.isdir(d)):
+            for f in os.listdir(os.path.join(HEADPHONES, name)):
+                shutil.copy(os.path.join(HEADPHONES, name, f), d)
+        os.makedirs(core.STATE_DIR, exist_ok=True)
+        with open(state, "w") as fh:
+            fh.write(name)
+        print(f"Kulaklık: {name}, presetleri yüklendi", flush=True)
+        current = self.current()
+        if current:
+            self.apply(current)
+        return True  # GLib zamanlayıcısı sürsün
+
 
 def on_metadata(f, md):
     f.on_track(md.get("mpris:trackid", ""), (md.get("xesam:artist") or [""])[0], md.get("xesam:title", ""),
@@ -57,8 +83,11 @@ def on_metadata(f, md):
 
 def main():
     bus = Gio.bus_get_sync(Gio.BusType.SESSION)
-    f = core.Follower(EasyEffects())
+    ee = EasyEffects()
+    f = core.Follower(ee)
     f.write_state()
+    ee.follow_headphone()
+    GLib.timeout_add_seconds(3, ee.follow_headphone)
 
     def on_config(_monitor, _file, _other, event):
         if event != Gio.FileMonitorEvent.CHANGED:  # yazım bitince (CHANGES_DONE_HINT, CREATED, DELETED) oku

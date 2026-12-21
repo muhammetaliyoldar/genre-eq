@@ -25,6 +25,9 @@ yoksa ana türünkini çalar; ara katman yok.
 Eğriler kullanıcının parçalarının ölçümünden (2026-11-06, EQ öncesi kayıt): hafızada
 "Arctis- Türkçe Rap alt türleri ses ölçümü ve eğri önerisi".
 
+Kulaklık profilleri (HEADPHONES): her kulaklık için output/<kulaklık>/ altında aynı adlı presetler; Arctis düzeltmesi
+yerine o kulaklığınki gelir, türün zevk farkı aynı kalır. Windows/macOS/headset yalnız DEFAULT_HEADPHONE.
+
 Zincir: Equalizer -> [Bass Enhancer, Stereo Tools: yalnız bazı alt türlerde, Calf] -> Compressor -> Limiter
 - EQ: her presette aynı kulaklık düzeltmesi (nova()) + türün bantları (en fazla 2 Bell: nova
   kulaklıkta 7 bant tutar, kulaklık 10 bant alır). Filtreler "APO (DR)" modunda: Equalizer APO
@@ -117,6 +120,36 @@ def nova(ls=2.5, mud=-4.0, mid=2.0, presence=4.0, air=-3.5, hp=20.0):
     return [band("Hi-pass", hp, q=0.7, slope="x2"), band("Lo-shelf", 105.0, ls, 0.7),
             band("Bell", 160.0, mud, 0.7), band("Bell", 500.0, mid, 1.0),
             band("Bell", 4300.0, presence, 2.5), band("Bell", 9000.0, air, 1.2)]
+
+
+# Kulaklık profilleri: ad (Bluetooth adında geçer; servis çıkıştaki kulaklığı bununla tanır), düzeltme bantları
+# ve SBC'ye kilitli mi. Tür eğrileri Arctis'te kulakla ayarlandı: tür = Arctis düzeltmesi (nova()) + türün
+# zevk farkı (nova() ayarlarından sapması). Başka kulaklıkta Arctis düzeltmesinin yerine o kulaklığınki gelir,
+# zevk farkı aynı kalır. Yeni kulaklık: files/systemd/arctis-autoconnect.sh'daki listeye de ekle.
+HEADPHONES = {
+    "Arctis Nova 3P": dict(bands=nova()[1:], sbc=True),
+    # Ölçümler (squig.link, 711 tipi düzenek, ANC açık, Huawei uygulamasında EQ "Dengeli"; 2026-12-21):
+    # Regan Cipher, DHRME, boizoff; Harman IE 2019'dan farkın ortası, temkinli alındı (düzenekler 2-12 dB
+    # ayrışıyor, son ayar kulakla): bas ve 300 Hz kalınlığı alınır, 2.5-5 kHz ve 9 kHz çukuru doldurulur.
+    "FreeBuds Pro 5": dict(bands=[band("Lo-shelf", 105.0, -2.0, 0.7), band("Bell", 300.0, -2.0, 1.0),
+                                  band("Bell", 3500.0, 3.5, 0.9), band("Bell", 9000.0, 3.0, 2.0)], sbc=False),
+}
+DEFAULT_HEADPHONE = "Arctis Nova 3P"  # Windows, macOS ve kulaklığın kendi EQ'su (headsetcontrol) bunun eğrileri
+
+
+def headphone_eq(headphone, kw):
+    """Türün nova() ayarlarını (kw) kulaklığa taşır: hi-pass + kulaklığın düzeltmesi + zevk farkı.
+    Aynı bant (tip, frekans, Q) ise kazançlar toplanır; Arctis'te sonuç nova(**kw) ile aynı."""
+    mine = nova(**kw)
+    out = [mine[0]] + [dict(b) for b in HEADPHONES[headphone]["bands"]]
+    for b, b0 in zip(mine[1:], nova()[1:]):
+        key = (b["type"], b["frequency"], b["q"])
+        same = next((o for o in out if (o["type"], o["frequency"], o["q"]) == key), None)
+        if same:
+            same["gain"] += b["gain"] - b0["gain"]
+        elif b["gain"] != b0["gain"]:
+            out.append(dict(b, gain=b["gain"] - b0["gain"]))
+    return out
 
 
 # Aile şablonu: nova() ayarları, eklenen Bell'ler (Hz, dB, Q), compressor.
@@ -614,20 +647,27 @@ SUBGENRES = [
 ]
 
 
-def genre_preset(family, diff):
+def genre_preset(headphone, family, diff):
     """Aile şablonu + türün farkları; "bells" ve "comp" verilirse ailedekinin yerine geçer, "fx" eklenir."""
     kw, bells, comp = FAMILIES[family]
     kw = {**kw, **{k: v for k, v in diff.items() if k not in ("bells", "comp", "fx")}}
-    return preset(nova(**kw) + [band("Bell", float(f), g, q) for f, g, q in diff.get("bells", bells)],
+    return preset(headphone_eq(headphone, kw) + [band("Bell", float(f), g, q) for f, g, q in diff.get("bells", bells)],
                   diff.get("comp", comp), diff.get("fx"))
 
 
 FAMILY_OF = {name: family for name, family, _, _ in GENRES}
-# Her türe uyan Harman eğrisi; tanınmayan türler buna düşer
-PRESETS = {"Genel": preset(nova(), GLUE)}
-PRESETS.update((name, genre_preset(family, diff)) for name, family, _, diff in GENRES)
-PRESETS.update((name, genre_preset(FAMILY_OF[parent], diff)) for name, parent, diff, _, _ in SUBGENRES
-               if parent in FAMILY_OF)  # ana türü olmayan alt tür check_catalog'da hata
+
+
+def headphone_presets(h):
+    # Genel: her türe uyan Harman eğrisi; tanınmayan türler buna düşer
+    p = {"Genel": preset(headphone_eq(h, {}), GLUE)}
+    p.update((name, genre_preset(h, family, diff)) for name, family, _, diff in GENRES)
+    p.update((name, genre_preset(h, FAMILY_OF[parent], diff)) for name, parent, diff, _, _ in SUBGENRES
+             if parent in FAMILY_OF)  # ana türü olmayan alt tür check_catalog'da hata
+    return p
+
+
+PRESETS = {h: headphone_presets(h) for h in HEADPHONES}  # kulaklık -> tür -> preset
 CATALOG = {"genres": [{"name": n, "family": f, "keywords": k, "turkish": n in TURKISH} for n, f, k, _ in GENRES],
            "subgenres": [{"name": n, "parent": p, "artists": a, "keywords": k} for n, p, _, a, k in SUBGENRES],
            "deezer": {str(k): v for k, v in DEEZER.items()},
@@ -709,7 +749,7 @@ def peak(bands):
     return max(curve, key=lambda c: c[1])
 
 
-for _data in PRESETS.values():  # girişte tepe + 1 dB kısılır (0.5 dB adım)
+for _data in (d for p in PRESETS.values() for d in p.values()):  # girişte tepe + 1 dB kısılır (0.5 dB adım)
     _eq = _data["output"]["equalizer#0"]
     _eq["input-gain"] = -math.ceil(2 * (peak(list(_eq["left"].values()))[1] + 1.0)) / 2
 
@@ -780,15 +820,15 @@ def check_catalog():
     artists = [norm(a) for s in SUBGENRES for a in s[3]]
     errors += [f"sanatçı iki kez geçiyor: {a}" for a in sorted({a for a in artists if artists.count(a) > 1})]
     errors += [f"{n}: sanatçı listesi boş ya da boş ad var" for n, _, _, a, _ in SUBGENRES if not a or not all(map(norm, a))]
-    for name, data in PRESETS.items():
+    for h, name, data in ((h, f"{h}/{n}", d) for h, p in PRESETS.items() for n, d in p.items()):
         eq = data["output"]["equalizer#0"]
         bands = list(eq["left"].values())
-        if len(single_slope(bands)) > 10:
+        if h == DEFAULT_HEADPHONE and len(single_slope(bands)) > 10:
             errors.append(f"{name}: kulaklıkta {len(single_slope(bands))} bant, en fazla 10")
         if min(b["frequency"] for b in bands) < 20:
             errors.append(f"{name}: 20 Hz altında bant var")
-        if any(b["gain"] > 0 and b["frequency"] > 12000 for b in bands):
-            errors.append(f"{name}: 12 kHz üstünde yükseltme var")
+        if HEADPHONES[h]["sbc"] and any(b["gain"] > 0 and b["frequency"] > 12000 for b in bands):
+            errors.append(f"{name}: 12 kHz üstünde yükseltme var (SBC)")
         if peak(bands)[1] + eq["input-gain"] > -1.0:
             errors.append(f"{name}: net tepe -1 dB'in üstünde")
         errors += validate(name, data)
@@ -803,19 +843,21 @@ if __name__ == "__main__":
     here = os.path.dirname(os.path.abspath(__file__))
     default_out = os.path.join(here, "output")
     out = args[0] if args else default_out
-    for name, data in PRESETS.items():
+    for h, name, data in ((h, n, d) for h, p in PRESETS.items() for n, d in p.items()):
         eq = data["output"]["equalizer#0"]
         bands = list(eq["left"].values())
         if "--check" in sys.argv:
             fmax, gmax = peak(bands)
-            print(f"{name:19s} tepe {gmax:+.1f} dB @ {fmax:6.0f} Hz | input-gain {eq['input-gain']:+.1f}"
+            print(f"{h[:8]:8s} {name:19s} tepe {gmax:+.1f} dB @ {fmax:6.0f} Hz | input-gain {eq['input-gain']:+.1f}"
                   f" | net tepe {gmax + eq['input-gain']:+.1f} dB | "
                   + " ".join(f"{int(f)}:{response_db(bands, f):+.1f}" for f in (40, 60, 100, 200, 300, 1000, 3000, 6500, 12000)))
             continue
-        os.makedirs(out, exist_ok=True)
-        with open(os.path.join(out, f"{name}.json"), "w") as fh:
+        os.makedirs(os.path.join(out, h), exist_ok=True)
+        with open(os.path.join(out, h, f"{name}.json"), "w") as fh:
             json.dump(data, fh, indent=4)
-        print(f"yazıldı: {os.path.join(out, name)}.json")
+        print(f"yazıldı: {os.path.join(out, h, name)}.json")
+        if h != DEFAULT_HEADPHONE:
+            continue
         for folder, ext, text in (("equalizer-apo", ".txt", apo_config(bands, eq["input-gain"])),
                                   ("camilladsp", ".yml", camilla_config(bands, eq["input-gain"])),
                                   ("headset", ".txt", headset_bands(bands))):
@@ -832,9 +874,9 @@ if __name__ == "__main__":
         stale = [(os.path.normpath(os.path.join(here, "..", d)), ext)
                  for d, ext in (("equalizer-apo", ".txt"), ("camilladsp", ".yml"), ("headset", ".txt"))]
         if os.path.realpath(out) == os.path.realpath(default_out):
-            stale.append((out, ".json"))
+            stale += [(os.path.join(out, h), ".json") for h in HEADPHONES]
         for folder, ext in stale:  # katalogdan çıkmış türlerin eski dosyaları
             for f in sorted(os.listdir(folder)):
-                if f.endswith(ext) and f[:-len(ext)] not in PRESETS:
+                if f.endswith(ext) and f[:-len(ext)] not in PRESETS[DEFAULT_HEADPHONE]:
                     os.remove(os.path.join(folder, f))
                     print(f"silindi: {os.path.join(folder, f)}")

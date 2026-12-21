@@ -1,6 +1,6 @@
 # Arctis Nova 3P Wireless: Ubuntu Bluetooth Düzeltmeleri
 
-SteelSeries Arctis Nova 3P Wireless kulaklığı Ubuntu'da (PipeWire + WirePlumber) Bluetooth ile sorunsuz kullanmak için gereken ayarlar. Yanında Genel, 24 ana tür ve 38 alt tür için toplam 63 EasyEffects preseti var (5 ana tür Türkçe; alt türlerin bir kısmı da Türkçe). Çalan şarkının türüne göre preset kendiliğinden değişiyor, istersen tek tuşla elle de geçebilirsin. Windows ve macOS için de türe göre EQ (tür takibi + menü) sürümü var; ikisi henüz gerçek cihazda denenmedi. Ayrıntı için "Diğer cihazlar" bölümüne bak.
+SteelSeries Arctis Nova 3P Wireless ve Huawei FreeBuds Pro 5 kulaklıkları Ubuntu'da (PipeWire + WirePlumber) Bluetooth ile sorunsuz kullanmak için gereken ayarlar. Her kulaklığın kendi preset seti var (aşağıda "Kulaklık profilleri"). Yanında Genel, 24 ana tür ve 38 alt tür için toplam 63 EasyEffects preseti var (5 ana tür Türkçe; alt türlerin bir kısmı da Türkçe). Çalan şarkının türüne göre preset kendiliğinden değişiyor, istersen tek tuşla elle de geçebilirsin. Windows ve macOS için de türe göre EQ (tür takibi + menü) sürümü var; ikisi henüz gerçek cihazda denenmedi. Ayrıntı için "Diğer cihazlar" bölümüne bak.
 
 ## Kurulum
 
@@ -14,10 +14,10 @@ cd arctis-nova-3p-linux
 Script başta hangi parçaların kurulacağını soruyor (Enter = evet, `h` = hayır):
 
 1. **Bağlantı düzeltmeleri:** Üç şey kuruyor.
-   - **Kulaklığın bağlanır bağlanmaz kapanması:** Bluetooth codec listesini 19'dan sadece SBC'ye indiriyor.
+   - **Codec:** "Bu bilgisayara Arctis Nova 3P bağlanacak mı?" diye soruyor. Evet: codec listesini 19'dan sadece SBC'ye indiriyor (Arctis bağlanır bağlanmaz kapanmasın). Bu ayar WirePlumber'da bilgisayar başına tek; aynı bilgisayara bağlanan FreeBuds da SBC'ye düşer. Hayır: kilit kaldırılıyor, kulaklık desteklediği en iyi codec'i kullanıyor.
    - **Güç tasarrufu (cızırtı ve kopma):** Bluetooth USB adaptörünün uykuya geçmesini her bilgisayarda kapatıyor. Bilgisayarda Realtek `rtw88` ya da `rtw89` WiFi kartı varsa WiFi sürücüsünün ve NetworkManager'ın güç tasarrufunu da kapatıyor.
    - **Otomatik bağlanma:** Oturum açıldıktan sonra kulaklığa kendisi bağlanmayı deneyen servisi kuruyor.
-2. **Bluetooth mikrofonu kapatılsın mı?** Sadece 1. soruya evet dersen soruluyor. Evet (varsayılan) HFP/HSP'yi kapatıyor; bugüne kadar test edilen ayar bu. Hayır dersen mikrofon açık kalıyor, ama kopmalar geri gelebilir (aşağıda "Belirtiler" altında 1. maddeye bak).
+2. **Bluetooth mikrofonu kapatılsın mı?** Sadece Arctis sorusuna evet dersen soruluyor. Evet (varsayılan) HFP/HSP'yi kapatıyor; bugüne kadar test edilen ayar bu. Hayır dersen mikrofon açık kalıyor, ama kopmalar geri gelebilir (aşağıda "Belirtiler" altında 1. maddeye bak).
 3. **Ses presetleri:** Kurulu değilse EasyEffects'i ve LSP eklentilerini, ayrıca Calf eklentilerini (`calf-plugins`) kuruyor (apt, sudo ister). 63 preseti ekliyor (100 türlük sürümden kalan presetleri ve v1'in Rap, Tekno - Rave, House - Disco presetlerini EasyEffects'te eski-presetler klasörüne alıyor; kendi presetlerine dokunmuyor), açılışta ve kulaklık bağlanınca **Genel**'in otomatik yüklenmesini ve EasyEffects'in her açılışta arka planda başlamasını ayarlıyor. Ctrl+Alt kısayollarını da bu kuruyor. Üst bar preset menüsü olarak 4. soruya hayır dersen EasyEffects Preset Selector uzantısı, evet dersen kendi menümüz kuruluyor.
 4. **Spotify'daki türe göre otomatik preset:** Sadece 3. soruya evet dersen soruluyor. Spotify'da şarkı değişince türüne bakıp o türün presetine kendisi geçiyor. Ardından en çok dinlenen türlerin kaynağını soruyor: 1) bu bilgisayardaki dinlemelerin, 2) Spotify hesabın (Enter: Spotify bağlıysa 2, değilse 1; sonra menüden değişir). Ayrıca üst bara çalan türü, kilidi ve en çok dinlenen türleri gösteren kendi menümüzü kuruyor (ayrıntı aşağıda "Spotify'daki türe göre otomatik preset" altında; Spotify hesabını bağlamak için "Spotify hesabını bağlama" bölümüne bak).
 5. **Dynamic Music Pill:** Sadece GNOME varsa soruluyor. Üst barda şarkıyı yönetmeye yarayan uzantıyı indirip kuruyor ve ayarlarını (görünüm, görselleştirici, şeffaflık) yüklüyor.
@@ -102,7 +102,7 @@ journalctl -k -b | grep -c 'failed to leave lps'   # 0'dan büyükse bu sorun va
 
 ### 3. Bilgisayar açılırken kulaklık açıksa otomatik bağlanmıyor
 
-Kulaklık açılınca bilgisayara bağlanmayı deniyor. Bilgisayar o sırada henüz açılmamışsa kulaklık vazgeçiyor, bilgisayar da kendisi tekrar denemiyor. `arctis-autoconnect.service` oturum açıldıktan sonra 2 dakika boyunca 10 saniyede bir kulaklığa bağlanmayı deniyor, bağlanınca da duruyor.
+Kulaklık açılınca bilgisayara bağlanmayı deniyor. Bilgisayar o sırada henüz açılmamışsa kulaklık vazgeçiyor, bilgisayar da kendisi tekrar denemiyor. `arctis-autoconnect.service` oturum açıldıktan sonra 2 dakika boyunca 10 saniyede bir eşleşmiş kulaklıklara (Arctis Nova 3P, FreeBuds Pro 5) bağlanmayı deniyor, biri bağlanınca duruyor.
 
 ## EasyEffects presetleri
 
@@ -155,6 +155,17 @@ Bildirim çıkmıyor; yüklü preset üst bardaki menünün yanında yazıyor. A
 - **Limiter:** -1 dB'de tavan yapıyor, ama sadece güvenlik ağı. EasyEffects 7.x'te limiter'ın release süresi en fazla 20 ms olabiliyor. 50 Hz'lik bir bas dalgası da 20 ms sürdüğü için limiter her devreye girdiğinde sesi bas dalgasının *içinde* açıp kısıyor ve basta bozulma yapıyor. Bu yüzden compressor'de çıkış artırması (makeup) yok ve EQ girişi eğrinin tepesi + 1 dB kadar kısılıyor; sinyal limiter'a nadiren ulaşıyor. Ses biraz kısık gelirse kulaklığın tekerinden aç.
 - Bu eğriler ölçüm ve kaynaklara göre tasarlandı, kulakla henüz denenmedi. Bas az gelirse ilgili Bell kazancını `make_presets.py`'de artırıp scripti ve `./install.sh`'ı tekrar çalıştır.
 - `make_presets.py` değerleri EasyEffects şemasındaki aralıklara göre kontrol ediyor. Aralık dışı bir değer olursa preset üretilmiyor, çünkü EasyEffects böyle bir değeri hata vermeden reddedip eski değeri kullanmaya devam ediyor.
+
+### Kulaklık profilleri
+
+Tür eğrileri Arctis'te kulakla ayarlandı: her preset = Arctis düzeltmesi (yukarıdaki taban) + türün zevk farkı. Başka kulaklıkta Arctis düzeltmesinin yerine o kulaklığınki geliyor, zevk farkı (türün tabandan sapması ve kendi Bell'leri) aynı kalıyor. Profiller `make_presets.py` içindeki `HEADPHONES`'ta; her kulaklık için `files/easyeffects/output/<kulaklık>/` altında aynı adlı 63 preset üretiliyor.
+
+- **Arctis Nova 3P:** yukarıdaki taban; SBC, 12 kHz üstüne yükseltme yok.
+- **FreeBuds Pro 5:** 105 Hz bas rafı -2, 300 Hz -2, 3.5 kHz +3.5, 9 kHz +3 (Q 2). Dört ölçümün (squig.link: Regan Cipher, DHRME, boizoff; 711 tipi, ANC açık, Huawei uygulamasında EQ "Dengeli") Harman IE 2019'dan farkının ortası, temkinli alındı; düzenekler birbirinden 2-12 dB ayrışıyor, son ayar kulakla. Huawei uygulamasındaki EQ kulaklığın içinde kalıyor ve bilgisayarda da geçerli; bu eğriler "Dengeli" (varsayılan) için.
+- **Hangi set yüklü:** `install.sh` bağlı (yoksa eşleşmiş, o da yoksa Arctis) kulaklığın setini EasyEffects'e kopyalıyor, bütün setleri de `~/.local/share/spotify-genre-preset/kulakliklar/`'a kuruyor. Tür takibi servisi varsayılan çıkışı 3 saniyede bir kontrol ediyor; çıkışın adında bir profilin adı geçiyorsa o kulaklığın setini EasyEffects'e kopyalayıp çalan preseti yeniden yüklüyor. Tanınmayan çıkışta (hoparlör, HDMI) son kulaklığın seti kalıyor. Yüklü kulaklık: `~/.local/state/spotify-genre-preset/kulaklik`.
+- **FreeBuds'ta codec:** Kulaklık bilgisayara yalnız SBC (en fazla bitpool 35) ve AAC sunuyor; LDAC, Huawei AI Life uygulamasında (Android) "Ses kalitesi öncelikli" açılınca sunuluyor. Ubuntu'nun PipeWire paketinde AAC eklentisi yok, bu yüzden LDAC kapalıyken SBC kullanılıyor.
+- **Windows, macOS ve kulaklığın kendi EQ'su** yalnız Arctis eğrilerini alıyor.
+- **Yeni kulaklık eklemek:** `HEADPHONES`'a profil ekle (ad, Bluetooth adında geçen kısım), `files/systemd/arctis-autoconnect.sh`'daki listeye adını yaz, `make_presets.py` ve `./install.sh`'ı çalıştır.
 
 Presetleri değiştirmek için `files/easyeffects/make_presets.py` dosyasını düzenleyip `python3 files/easyeffects/make_presets.py` komutunu çalıştır, sonra `./install.sh`'ı tekrar çalıştır. Aynı komut Windows (`files/equalizer-apo/`) ve kulaklık (`files/headset/`) dosyalarını da aynı eğrilerden yeniden üretiyor.
 
@@ -400,7 +411,7 @@ Sınırlar: Yalnız EQ ve preamp taşınıyor (compressor, limiter, Bass Enhance
   ```bash
   journalctl -u bluetooth -b | grep 'Endpoint registered'
   ```
-  Ayar çalışıyorsa sadece `sbc` görünmeli. Açılışta 19 satır görmen normal: onları giriş ekranı kaydediyor, oturum açılınca kapanıyorlar.
+  Arctis kilidi kuruluysa sadece `sbc` görünmeli. Açılışta 19 satır görmen normal: onları giriş ekranı kaydediyor, oturum açılınca kapanıyorlar.
 
 ## Test edilen ortam
 
@@ -432,7 +443,7 @@ files/
 │   └── tray_menu.py               # Windows ve macOS'un ortak menü ağacı ve şarkı takip döngüsü
 ├── easyeffects/
 │   ├── make_presets.py            # presetleri (EasyEffects, Equalizer APO, CamillaDSP, kulaklık) üreten ve şema aralıklarını doğrulayan script
-│   ├── output/*.json              # 63 preset
+│   ├── output/<kulaklık>/*.json   # kulaklık başına 63 preset (Arctis Nova 3P, FreeBuds Pro 5)
 │   └── autostart/                 # EasyEffects'i oturum açılışında servis olarak başlatır
 ├── equalizer-apo/*.txt            # Windows Equalizer APO karşılıkları (make_presets.py üretir)
 ├── genres.json                    # 24 ana türün kataloğu ve alt türleri (subgenres: ad, ana tür, sanatçılar, keywords): ad, aile, MusicBrainz anahtar kelimeleri, Deezer eşlemesi, Türkçe karşılıklar, varsayılan 5, genel türler, eski adların ana türe eşlemesi (make_presets.py üretir)

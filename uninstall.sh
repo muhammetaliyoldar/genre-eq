@@ -5,7 +5,7 @@ systemctl --user disable --now arctis-autoconnect.service 2>/dev/null
 systemctl --user disable --now spotify-genre-preset.service 2>/dev/null
 rm -f ~/.config/systemd/user/arctis-autoconnect.service ~/.local/bin/arctis-autoconnect.sh \
       ~/.config/systemd/user/spotify-genre-preset.service ~/.local/bin/spotify-genre-preset \
-      ~/.cache/spotify-genre-preset.json ~/.local/state/spotify-genre-preset/kilit
+      ~/.cache/spotify-genre-preset.json ~/.local/state/spotify-genre-preset/{kilit,kulaklik}
 rm -rf ~/.local/share/spotify-genre-preset
 systemctl --user daemon-reload
 

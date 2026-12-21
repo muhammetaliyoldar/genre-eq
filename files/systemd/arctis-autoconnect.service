@@ -1,5 +1,5 @@
 [Unit]
-Description=Arctis Nova 3P Bluetooth otomatik bağlanma
+Description=Bluetooth kulaklık otomatik bağlanma (Arctis Nova 3P, FreeBuds Pro 5)
 After=wireplumber.service
 
 [Service]
