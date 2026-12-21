@@ -1,4 +1,4 @@
-# Arctis Nova 3P Wireless: Ubuntu Bluetooth Düzeltmeleri
+# genre-eq: Bluetooth Kulaklık Düzeltmeleri ve Türe Göre EQ
 
 SteelSeries Arctis Nova 3P Wireless ve Huawei FreeBuds Pro 5 kulaklıkları Ubuntu'da (PipeWire + WirePlumber) Bluetooth ile sorunsuz kullanmak için gereken ayarlar. Her kulaklığın kendi preset seti var (aşağıda "Kulaklık profilleri"). Yanında Genel, 24 ana tür ve 38 alt tür için toplam 63 EasyEffects preseti var (5 ana tür Türkçe; alt türlerin bir kısmı da Türkçe). Çalan şarkının türüne göre preset kendiliğinden değişiyor, istersen tek tuşla elle de geçebilirsin. Windows ve macOS için de türe göre EQ (tür takibi + menü) sürümü var; ikisi henüz gerçek cihazda denenmedi. Ayrıntı için "Diğer cihazlar" bölümüne bak.
 
@@ -6,8 +6,8 @@ SteelSeries Arctis Nova 3P Wireless ve Huawei FreeBuds Pro 5 kulaklıkları Ubun
 
 ```bash
 sudo apt install -y git
-git clone https://github.com/muhammetaliyoldar/arctis-nova-3p-linux.git
-cd arctis-nova-3p-linux
+git clone https://github.com/muhammetaliyoldar/genre-eq.git
+cd genre-eq
 ./install.sh
 ```
 

@@ -55,7 +55,7 @@ GENEL = "Genel"
 BROAD_DEEZER = {"132", "113", "106", "85", "111", "152"}  # Pop, Dance, Electro, Alternative, Techno/House, Rock: etiket daha özel
 TURKISH_LETTERS = set("ğışİĞŞ")
 
-UA = "arctis-nova-3p-linux (https://github.com/muhammetaliyoldar/arctis-nova-3p-linux)"
+UA = "genre-eq (https://github.com/muhammetaliyoldar/genre-eq)"
 APP = "spotify-genre-preset"
 
 
