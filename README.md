@@ -1,6 +1,17 @@
 # genre-eq: Bluetooth Kulaklık Düzeltmeleri ve Türe Göre EQ
 
-SteelSeries Arctis Nova 3P Wireless ve Huawei FreeBuds Pro 5 kulaklıkları Ubuntu'da (PipeWire + WirePlumber) Bluetooth ile sorunsuz kullanmak için gereken ayarlar. Her kulaklığın kendi preset seti var (aşağıda "Kulaklık profilleri"). Yanında Genel, 24 ana tür ve 38 alt tür için toplam 63 EasyEffects preseti var (5 ana tür Türkçe; alt türlerin bir kısmı da Türkçe). Çalan şarkının türüne göre preset kendiliğinden değişiyor, istersen tek tuşla elle de geçebilirsin. Windows ve macOS için de türe göre EQ (tür takibi + menü) sürümü var; ikisi henüz gerçek cihazda denenmedi. Ayrıntı için "Diğer cihazlar" bölümüne bak.
+Bluetooth kulaklıkları Ubuntu'da (PipeWire + WirePlumber) sorunsuz kullanmak için gereken ayarlar ve Spotify'da çalan şarkının türüne göre EasyEffects preseti. Her kulaklığın kendi düzeltmesi (kulaklık profili) var: bağlantı ayarları, codec seçimi ve o kulaklığın frekans eğrisine göre EQ tabanı. Şimdilik iki kulaklık destekleniyor: SteelSeries Arctis Nova 3P Wireless ve Huawei FreeBuds Pro 5 (aşağıda "Desteklenen kulaklıklar"). Yeni kulaklık eklemek de mümkün ("Kulaklık profilleri" altında).
+
+Genel, 24 ana tür ve 38 alt tür için toplam 63 EasyEffects preseti var (5 ana tür Türkçe; alt türlerin bir kısmı da Türkçe). Çalan şarkının türüne göre preset kendiliğinden değişiyor, istersen tek tuşla elle de geçebilirsin. Linux tam destekli. Windows ve macOS için de türe göre EQ (tür takibi + menü) sürümü var; ikisi yalnız Arctis eğrilerini kullanıyor ve henüz gerçek cihazda denenmedi (Windows'ta kısmen denendi). Ayrıntı için "Diğer cihazlar" bölümüne bak.
+
+## Desteklenen kulaklıklar
+
+| Kulaklık | Codec (Linux) | Mikrofon | Not |
+|---|---|---|---|
+| Arctis Nova 3P Wireless | SBC kilidi (kulaklık LDAC/aptX sorgusunda kapanıyor) | İsteğe bağlı; kapatmak test edilen ayar | Kulaklığın kendi EQ'su (`headsetcontrol`) ve Windows/macOS yalnız bunun eğrilerini alıyor |
+| Huawei FreeBuds Pro 5 | AAC (PipeWire AAC eklentisi derlenince; yoksa SBC, kulaklık SBC'yi bitpool 35 ile sınırlıyor). LDAC bilgisayara hiç sunulmuyor | Görüşmede otomatik | Telefon ve bilgisayara aynı anda bağlı kalabilir |
+
+Arctis için bölüm: "Arctis Nova 3P"; FreeBuds için: "FreeBuds Pro 5". Yeni kulaklık eklemek için: "Kulaklık profilleri" altında "Yeni kulaklık eklemek".
 
 ## Kurulum
 
@@ -14,27 +25,44 @@ cd genre-eq
 Script başta hangi parçaların kurulacağını soruyor (Enter = evet, `h` = hayır):
 
 1. **Bağlantı düzeltmeleri:** Üç şey kuruyor.
-   - **Codec:** "Bu bilgisayara Arctis Nova 3P bağlanacak mı?" diye soruyor. Evet: codec listesini 19'dan sadece SBC'ye indiriyor (Arctis bağlanır bağlanmaz kapanmasın). Bu ayar WirePlumber'da bilgisayar başına tek; aynı bilgisayara bağlanan FreeBuds da SBC'ye düşer. Hayır: kilit kaldırılıyor, kulaklık desteklediği en iyi codec'i kullanıyor.
    - **Güç tasarrufu (cızırtı ve kopma):** Bluetooth USB adaptörünün uykuya geçmesini her bilgisayarda kapatıyor. Bilgisayarda Realtek `rtw88` ya da `rtw89` WiFi kartı varsa WiFi sürücüsünün ve NetworkManager'ın güç tasarrufunu da kapatıyor.
-   - **Otomatik bağlanma:** Oturum açıldıktan sonra kulaklığa kendisi bağlanmayı deneyen servisi kuruyor.
-2. **Bluetooth mikrofonu kapatılsın mı?** Sadece Arctis sorusuna evet dersen soruluyor. Evet (varsayılan) HFP/HSP'yi kapatıyor; bugüne kadar test edilen ayar bu. Hayır dersen mikrofon açık kalıyor, ama kopmalar geri gelebilir (aşağıda "Belirtiler" altında 1. maddeye bak).
-3. **Ses presetleri:** Kurulu değilse EasyEffects'i ve LSP eklentilerini, ayrıca Calf eklentilerini (`calf-plugins`) kuruyor (apt, sudo ister). 63 preseti ekliyor (100 türlük sürümden kalan presetleri ve v1'in Rap, Tekno - Rave, House - Disco presetlerini EasyEffects'te eski-presetler klasörüne alıyor; kendi presetlerine dokunmuyor), açılışta ve kulaklık bağlanınca **Genel**'in otomatik yüklenmesini ve EasyEffects'in her açılışta arka planda başlamasını ayarlıyor. Ctrl+Alt kısayollarını da bu kuruyor. Üst bar preset menüsü olarak 4. soruya hayır dersen EasyEffects Preset Selector uzantısı, evet dersen kendi menümüz kuruluyor.
-4. **Spotify'daki türe göre otomatik preset:** Sadece 3. soruya evet dersen soruluyor. Spotify'da şarkı değişince türüne bakıp o türün presetine kendisi geçiyor. Ardından en çok dinlenen türlerin kaynağını soruyor: 1) bu bilgisayardaki dinlemelerin, 2) Spotify hesabın (Enter: Spotify bağlıysa 2, değilse 1; sonra menüden değişir). Ayrıca üst bara çalan türü, kilidi ve en çok dinlenen türleri gösteren kendi menümüzü kuruyor (ayrıntı aşağıda "Spotify'daki türe göre otomatik preset" altında; Spotify hesabını bağlamak için "Spotify hesabını bağlama" bölümüne bak).
-5. **Dynamic Music Pill:** Sadece GNOME varsa soruluyor. Üst barda şarkıyı yönetmeye yarayan uzantıyı indirip kuruyor ve ayarlarını (görünüm, görselleştirici, şeffaflık) yüklüyor.
+   - **Otomatik bağlanma:** Oturum açıldıktan sonra eşleşmiş kulaklıklara kendisi bağlanmayı deneyen servisi kuruyor.
+   - **Codec ayarı:** Aşağıdaki 1a-1c soruları bu ayarı belirliyor.
+   - 1a. **"Bu bilgisayara Arctis Nova 3P bağlanacak mı?"** Evet: codec listesini 19'dan sadece SBC'ye indiriyor (Arctis bağlanır bağlanmaz kapanmasın). WirePlumber'da codec listesi bilgisayar başına tek ayar olduğu için aynı bilgisayardaki diğer kulaklıklar da SBC'ye düşer. Hayır: kilit kaldırılıyor, kulaklık desteklediği en iyi codec'i kullanıyor.
+   - 1b. **Bluetooth mikrofonu kapatılsın mı?** Sadece Arctis sorusuna evet dersen soruluyor. Evet (varsayılan) HFP/HSP'yi kapatıyor; bugüne kadar test edilen ayar bu. Hayır dersen mikrofon açık kalıyor, ama kopmalar geri gelebilir (aşağıda "Arctis Nova 3P" altında 1. maddeye bak).
+   - 1c. **AAC eklentisi derlensin mi?** Sadece Arctis sorusuna hayır dersen, AAC eklentisi kurulu değilse ve `apt` varsa soruluyor. PipeWire kaynağını indirip tek eklentiyi derliyor (sudo ister). Elle çalıştırmak için: `files/bin/build-aac-plugin.sh`; PipeWire sürümü yükselince `--force` ile yeniden çalıştır. Ayrıntı: "FreeBuds Pro 5".
+2. **Ses presetleri:** Kurulu değilse EasyEffects'i ve LSP eklentilerini, ayrıca Calf eklentilerini (`calf-plugins`) kuruyor (apt, sudo ister). 63 preseti ekliyor (100 türlük sürümden kalan presetleri ve v1'in Rap, Tekno - Rave, House - Disco presetlerini EasyEffects'te eski-presetler klasörüne alıyor; kendi presetlerine dokunmuyor), açılışta ve kulaklık bağlanınca **Genel**'in otomatik yüklenmesini ve EasyEffects'in her açılışta arka planda başlamasını ayarlıyor. Ctrl+Alt kısayollarını da bu kuruyor. Üst bar preset menüsü olarak 2a'ya hayır dersen EasyEffects Preset Selector uzantısı, evet dersen kendi menümüz kuruluyor.
+   - 2a. **Spotify'daki türe göre otomatik preset:** Sadece 2. soruya evet dersen soruluyor. Spotify'da şarkı değişince türüne bakıp o türün presetine kendisi geçiyor. Üst bara çalan türü, kilidi ve en çok dinlenen türleri gösteren kendi menümüzü de kuruyor (ayrıntı aşağıda "Spotify'daki türe göre otomatik preset" altında).
+   - 2b. **En çok dinlenen 5 tür kaynağı:** 2a'dan sonra soruluyor: 1) bu bilgisayardaki dinlemelerin, 2) Spotify hesabın (Enter: Spotify bağlıysa 2, değilse 1; sonra menüden değişir). Spotify hesabını bağlamak için "Spotify hesabını bağlama" bölümüne bak.
+3. **Dynamic Music Pill:** Sadece GNOME varsa soruluyor. Üst barda şarkıyı yönetmeye yarayan uzantıyı indirip kuruyor ve ayarlarını (görünüm, görselleştirici, şeffaflık) yüklüyor.
 
 Notlar:
 - Scripti `sudo` ile **değil**, normal kullanıcı olarak çalıştır. Gerekirse sudo şifresini kendisi sorar.
-- İstemediğin parçaya `h` de. Örneğin sadece ses presetlerini kurmak için 1., 4. ve 5. soruya `h`, 3. soruya Enter yeterli.
+- İstemediğin parçaya `h` de. Örneğin sadece ses presetlerini kurmak için 1., 2a ve 3. soruya `h`, 2. soruya Enter yeterli (1. soruya `h` dersen 1a-1c sorulmaz).
 - Terminal yoksa ya da cevap verilmezse hepsi evet sayılıyor.
 - Hepsini hazır cevapla kurmak için: `printf 'h\n\n\n\nh\n' | ./install.sh` (bağlantı düzeltmeleri hayır, presetler evet, tür takibi evet, kaynak modu varsayılan, Music Pill hayır).
 - Tekrar çalıştırmak güvenli; zaten kurulu olanları baştan yazıyor. Mikrofon seçimini değiştirmek için de scripti tekrar çalıştırman yeterli: seçilen dosya kurulurken öbürü siliniyor.
+- Eski bir kurulumun üstüne çalıştırınca eskiyi de taşıyor: eski `arctis-autoconnect` servisi ve `arctis-preset-menu` uzantısı kaldırılıp yerlerine `kulaklik-autoconnect` ve `genre-eq-menu` kuruluyor.
 - Music pill kurulduktan sonra üst barda görünmezse oturumu kapatıp aç. Wayland'de yeni kurulan uzantılar ancak bir sonraki oturumda yükleniyor.
 - Kulaklığı önce Bluetooth'tan eşleştirmen iyi olur. Eşleştirmeden kurarsan, eşleştirdikten sonra scripti bir kez daha çalıştır; böylece otomatik preset yüklemesi de ayarlanır.
 - Kaldırmak için: `./uninstall.sh`
 
 Windows ve macOS kurulumu aşağıda "Diğer cihazlar" bölümünde.
 
-## Belirtiler ve sebepleri
+## Ses düzeni: müzik, görüşme, hoparlör
+
+- **Kulaklık bağlıyken müzik:** A2DP (AAC ya da SBC) + EasyEffects EQ'su.
+- **Meet ya da çağrı:** Bir uygulama mikrofonu açınca WirePlumber kulaklığı kendiliğinden HFP'ye (mSBC, 16 kHz mono) alıyor, görüşme bitince A2DP'ye geri dönüyor. Bu Bluetooth Classic'in sınırı: görüşme sırasında müzik kalitesi düşer. FreeBuds'ta LE Audio yok, yani bunu aşmanın yolu yok.
+- **Kulaklık yokken:** Bilgisayarın hoparlörü ve mikrofonu kullanılıyor. WirePlumber son seçilen varsayılanları hatırlıyor: önce bilgisayarın hoparlörünü/mikrofonunu varsayılan yap, sonra kulaklığı; böylece kulaklık gidince bilgisayara dönülür.
+- **Çift cihaz:** FreeBuds telefona ve bilgisayara aynı anda bağlı kalabilir, ikisinde de AAC kullanıyor. Huawei'nin LDAC'ı yalnız çift cihaz kapalıyken veriyor (bilgisayarda LDAC yine de sunulmadı, "FreeBuds Pro 5" altına bak).
+
+**EasyEffects 8 notları:** `install.sh` EasyEffects 8'de iki ayar yapıyor:
+- `[EffectsPipelines] processAllInputs=false`: yoksa EasyEffects bütün kayıtları kendi sanal girişine çeker, Meet kulaklık mikrofonunu görmez.
+- EasyEffects'in mikrofon girişini Bluetooth dışı mikrofona sabitliyor: yoksa EasyEffects kulaklık mikrofonunu açık tutar, kulaklık sürekli telefon kalitesinde kalır.
+
+EasyEffects 8 `easyeffects -w` ile başlıyor (`--gapplication-service` 8'de takılıyor); EasyEffects 7'de eski bayrak kullanılıyor.
+
+## Arctis Nova 3P
 
 ### 1. Kulaklık bağlanır bağlanmaz kapanıyor, ancak 3-4. denemede bağlanıyor
 
@@ -64,7 +92,7 @@ Dosyalar:
 
 Hangisinin kurulacağına `install.sh` kendisi karar veriyor. Birini kurarken öbürünü siliyor. WirePlumber 0.4, `.conf` dosyalarını **okumaz**; internetteki çoğu rehber 0.5 formatını anlattığı için bu önemli.
 
-### 2. Ses cızırtılı ya da kesik geliyor (güç tasarrufu)
+### 2. Ses cızırtılı ya da kesik geliyor (güç tasarrufu; her Bluetooth kulaklık için)
 
 Güç tasarrufu üç yerde kapatılıyor:
 
@@ -100,9 +128,28 @@ Bilgisayarında bu kart var mı diye bakmak için:
 journalctl -k -b | grep -c 'failed to leave lps'   # 0'dan büyükse bu sorun var
 ```
 
-### 3. Bilgisayar açılırken kulaklık açıksa otomatik bağlanmıyor
+### 3. Bilgisayar açılırken kulaklık açıksa otomatik bağlanmıyor (her kulaklık için)
 
-Kulaklık açılınca bilgisayara bağlanmayı deniyor. Bilgisayar o sırada henüz açılmamışsa kulaklık vazgeçiyor, bilgisayar da kendisi tekrar denemiyor. `arctis-autoconnect.service` oturum açıldıktan sonra 2 dakika boyunca 10 saniyede bir eşleşmiş kulaklıklara (Arctis Nova 3P, FreeBuds Pro 5) bağlanmayı deniyor, biri bağlanınca duruyor.
+Kulaklık açılınca bilgisayara bağlanmayı deniyor. Bilgisayar o sırada henüz açılmamışsa kulaklık vazgeçiyor, bilgisayar da kendisi tekrar denemiyor. `kulaklik-autoconnect.service` oturum açıldıktan sonra 2 dakika boyunca 10 saniyede bir eşleşmiş kulaklıklara (Arctis Nova 3P, FreeBuds Pro 5) bağlanmayı deniyor, biri bağlanınca duruyor.
+## FreeBuds Pro 5
+
+**Codec bulguları:** BlueZ'in kulaklığa açtığı uç noktalara bakıldı. Bilgisayara yalnız iki seçenek sunuluyor: SBC (codec 0, en fazla bitpool 35) ve AAC (codec 2, 230 kbps VBR). LDAC hiç sunulmuyor. 2026-12-21'de şunların hepsi denendi, LDAC yine de çıkmadı: Huawei AI Life'ta "ses kalitesi öncelikli" açık, çift cihaz kapalı, telefonda Bluetooth kapalı, yeniden eşleştirme.
+
+**AAC eklentisi neden gerekli:** Ubuntu'nun PipeWire paketinde `libspa-codec-bluez5-aac` yok; eklenti olmadan PipeWire AAC'yi kullanamıyor ve SBC'ye düşüyor. `install.sh` (1c sorusu) ya da elle `files/bin/build-aac-plugin.sh` PipeWire kaynağını indirip yalnız bu eklentiyi derliyor (sudo ister, `apt` gerekli). PipeWire sürümü yükselince `--force` ile yeniden çalıştır.
+
+**Eklentiyi kurduktan sonra:**
+
+```bash
+systemctl --user restart pipewire wireplumber
+```
+
+- Kulaklığı yeniden bağla: WirePlumber yeniden başlayınca A2DP profilleri kayboluyor.
+- Spotify'ı yeniden aç; yoksa sessiz kalabiliyor.
+
+**Mikrofon:** Görüşmede otomatik (bkz. "Ses düzeni").
+
+**EQ:** Huawei uygulamasındaki EQ kulaklığın içinde saklanıyor ve bilgisayarda da geçerli; bu eğriler "Dengeli" (varsayılan) için. Eğrilerin dayandığı ölçümler ve ayarlar için "Kulaklık profilleri" bölümüne bak.
+
 
 ## EasyEffects presetleri
 
@@ -163,9 +210,9 @@ Tür eğrileri Arctis'te kulakla ayarlandı: her preset = Arctis düzeltmesi (yu
 - **Arctis Nova 3P:** yukarıdaki taban; SBC, 12 kHz üstüne yükseltme yok.
 - **FreeBuds Pro 5:** 105 Hz bas rafı -2, 300 Hz -2, 3.5 kHz +3.5, 9 kHz +3 (Q 2). Dört ölçümün (squig.link: Regan Cipher, DHRME, boizoff; 711 tipi, ANC açık, Huawei uygulamasında EQ "Dengeli") Harman IE 2019'dan farkının ortası, temkinli alındı; düzenekler birbirinden 2-12 dB ayrışıyor, son ayar kulakla. Huawei uygulamasındaki EQ kulaklığın içinde kalıyor ve bilgisayarda da geçerli; bu eğriler "Dengeli" (varsayılan) için.
 - **Hangi set yüklü:** `install.sh` bağlı (yoksa eşleşmiş, o da yoksa Arctis) kulaklığın setini EasyEffects'e kopyalıyor, bütün setleri de `~/.local/share/spotify-genre-preset/kulakliklar/`'a kuruyor. Tür takibi servisi varsayılan çıkışı 3 saniyede bir kontrol ediyor; çıkışın adında bir profilin adı geçiyorsa o kulaklığın setini EasyEffects'e kopyalayıp çalan preseti yeniden yüklüyor. Tanınmayan çıkışta (hoparlör, HDMI) son kulaklığın seti kalıyor. Yüklü kulaklık: `~/.local/state/spotify-genre-preset/kulaklik`.
-- **FreeBuds'ta codec:** Kulaklık bilgisayara yalnız SBC (en fazla bitpool 35) ve AAC sunuyor; LDAC, Huawei AI Life uygulamasında (Android) "Ses kalitesi öncelikli" açılınca sunuluyor. Ubuntu'nun PipeWire paketinde AAC eklentisi yok, bu yüzden LDAC kapalıyken SBC kullanılıyor.
-- **Windows, macOS ve kulaklığın kendi EQ'su** yalnız Arctis eğrilerini alıyor.
-- **Yeni kulaklık eklemek:** `HEADPHONES`'a profil ekle (ad, Bluetooth adında geçen kısım), `files/systemd/arctis-autoconnect.sh`'daki listeye adını yaz, `make_presets.py` ve `./install.sh`'ı çalıştır.
+- **FreeBuds'ta codec:** Ayrıntı "FreeBuds Pro 5" bölümünde (AAC eklentisi, LDAC sunulmuyor).
+- **Windows, macOS ve kulaklığın kendi EQ'su** yalnız Arctis eğrilerini alıyor (`DEFAULT_HEADPHONE`).
+- **Yeni kulaklık eklemek:** `HEADPHONES`'a profil ekle (ad, Bluetooth adında geçen kısım), `files/systemd/kulaklik-autoconnect.sh`'daki listeye adını yaz, `make_presets.py` ve `./install.sh`'ı çalıştır.
 
 Presetleri değiştirmek için `files/easyeffects/make_presets.py` dosyasını düzenleyip `python3 files/easyeffects/make_presets.py` komutunu çalıştır, sonra `./install.sh`'ı tekrar çalıştır. Aynı komut Windows (`files/equalizer-apo/`) ve kulaklık (`files/headset/`) dosyalarını da aynı eğrilerden yeniden üretiyor.
 
@@ -214,7 +261,7 @@ Spotify masaüstü uygulamasında şarkı değişince servis sanatçı ve şark�
 - **Türkçe:** sanatçı ya da şarkı adında ğ, ı, ş, İ varsa, MusicBrainz'de "turkish" etiketi varsa ya da sanatçının ülkesi TR ise, bulunan tür Türkçe karşılığına çevriliyor (Hip Hop → Türkçe Rap, Pop → Türkçe Pop, Rock → Türkçe Rock, Folk - Akustik → Türk Halk - Sanat).
 - Ad farkları (Siyasiyabend = "Siya siyabend", AGAB = "Aga B") ve "- Live Session" gibi ekler tolere ediliyor. Hiçbir yerde bulunamayan underground isimler Genel'e düşer.
 
-**Üst bar menüsü:** Kendi uzantımız (`arctis-preset-menu`), tür takibi kurulunca EasyEffects Preset Selector'ın yerine geçiyor (Selector kapatılıyor). Simgenin yanında yüklü preset yazıyor (menüde noktalı olan; elle seçtiğinde o); kilitliyken simge kilit oluyor. Menü simgenin ortasından açılıyor. En çok dinlenen 5 tür (sabitlediklerin dahil) dinlenme sırasıyla var, altında her zaman **Genel**; çalan tür (alt tür dahil) bunlarda yoksa en altta geçici bir satır olarak görünüyor. En fazla 7 satır.
+**Üst bar menüsü:** Kendi uzantımız (`genre-eq-menu` (uuid `genre-eq-menu@muhammetaliyoldar`)), tür takibi kurulunca EasyEffects Preset Selector'ın yerine geçiyor (Selector kapatılıyor). Simgenin yanında yüklü preset yazıyor (menüde noktalı olan; elle seçtiğinde o); kilitliyken simge kilit oluyor. Menü simgenin ortasından açılıyor. En çok dinlenen 5 tür (sabitlediklerin dahil) dinlenme sırasıyla var, altında her zaman **Genel**; çalan tür (alt tür dahil) bunlarda yoksa en altta geçici bir satır olarak görünüyor. En fazla 7 satır.
 
 Menüde beş alt menü daha var:
 - **Kaynak:** "Bu cihazdaki dinlemelerim" / "Spotify hesabım (tüm cihazlar)". Hesap seçiliyken giriş yoksa "Spotify hesabını bağla…" terminalde girişi açıyor. Eski girişte "son çalınanlar" izni yoksa "Spotify hesabını yeniden bağla…" çıkıyor.
@@ -266,7 +313,7 @@ Sınırlar:
 
 ## Diğer cihazlar: Windows, macOS ve kulaklığın kendi EQ'su
 
-Bağlantı düzeltmeleri ve EasyEffects zinciri (compressor, limiter, Calf) yalnız Linux'ta. Aynı eğriler (63 preset) üç yoldan başka cihazlarda kullanılabilir: Windows'ta Equalizer APO, macOS'ta CamillaDSP, her cihazda kulaklığın kendi EQ'su. EQ'yu tek yerde aç: kulaklığın EQ'su ile EasyEffects, Equalizer APO ya da CamillaDSP aynı anda açıksa yükseltmeler toplanır (örn. +3 dB'lik bir bas yükseltmesi iki kez = +6 dB), bas patlar.
+Bağlantı düzeltmeleri ve EasyEffects zinciri (compressor, limiter, Calf) yalnız Linux'ta. Bu üç yol yalnız Arctis Nova 3P eğrilerini alıyor (kulaklık profillerinden `DEFAULT_HEADPHONE`); FreeBuds Pro 5'in kendi eğrileri yalnız Linux'ta. Aynı eğriler (63 preset) üç yoldan başka cihazlarda kullanılabilir: Windows'ta Equalizer APO, macOS'ta CamillaDSP, her cihazda kulaklığın kendi EQ'su. EQ'yu tek yerde aç: kulaklığın EQ'su ile EasyEffects, Equalizer APO ya da CamillaDSP aynı anda açıksa yükseltmeler toplanır (örn. +3 dB'lik bir bas yükseltmesi iki kez = +6 dB), bas patlar.
 
 ### Kulaklığın kendi EQ'su (her cihazda geçerli)
 
@@ -402,22 +449,29 @@ Sınırlar: Yalnız EQ ve preamp taşınıyor (compressor, limiter, Bass Enhance
 
 ## Sorun giderme
 
-- **Kulaklık bağlı ama ses gelmiyor:** WirePlumber, EasyEffects açıkken yeniden başlatıldıysa EasyEffects'in kulaklığa olan ses bağlantısı kopar. Şu komut düzeltir:
+- **Kulaklık bağlı ama ses gelmiyor:** WirePlumber, EasyEffects açıkken yeniden başlatıldıysa EasyEffects'in kulaklığa olan ses bağlantısı kopar. Şu komut düzeltir (EasyEffects 8):
   ```bash
-  easyeffects -q; setsid -f easyeffects --gapplication-service
+  easyeffects -q; setsid -f easyeffects -w
   ```
+  EasyEffects 7'de eski bayrak: `easyeffects -q; setsid -f easyeffects --gapplication-service`.
+- **Kulaklık telefon kalitesinde kaldı (müzik de kısık, tok değil):** Kulaklık mikrofon profilinde (HFP) takılı. Genellikle EasyEffects kulaklık mikrofonunu açık tutuyordur ya da varsayılan mikrofon kulaklığın mikrofonudur. Varsayılan mikrofonu bilgisayarın kendi mikrofonuna al ve EasyEffects'in mikrofon girişinin Bluetooth dışı bir mikrofonda olduğuna bak (bkz. "Ses düzeni"). `./install.sh` EasyEffects 8'de bunu ayarlıyor.
+- **A2DP profili yok (kulaklıkta yalnız görüşme profili görünüyor):** WirePlumber yeniden başlayınca A2DP profilleri kayboluyor. Kulaklığı yeniden bağla.
+- **Spotify sessiz:** Spotify'ı kapatıp yeniden aç (ses çıkışı değişince ya da PipeWire/WirePlumber yeniden başlayınca olabiliyor).
+- **`pactl` yok:** Ses cihazlarını ve varsayılanları görmek için `wpctl status`, ayrıntı için `pw-dump` kullan.
 - **Kulaklık hâlâ kapanıyor:** Sorunu kaydetmek için ayrı bir terminalde `sudo btmon -w ~/bt-kayit.btsnoop` çalıştır, kulaklığı birkaç kez kapatıp aç, sonra `Ctrl+C` ile durdur. Kaydı `btmon -r ~/bt-kayit.btsnoop` ile okuyabilirsin.
 - **Kulaklığa sunulan codec'leri görmek için:**
   ```bash
   journalctl -u bluetooth -b | grep 'Endpoint registered'
   ```
-  Arctis kilidi kuruluysa sadece `sbc` görünmeli. Açılışta 19 satır görmen normal: onları giriş ekranı kaydediyor, oturum açılınca kapanıyorlar.
+  Arctis kilidi kuruluysa sadece `sbc` görünmeli. Açılışta 19 satır görmen normal: onları giriş ekranı kaydediyor, oturum açılınca kapanıyorlar. FreeBuds'ta BlueZ yalnız SBC ve AAC uç noktalarını sunuyor.
 
 ## Test edilen ortam
 
 Ubuntu 24.04, kernel 7.0, PipeWire 1.0.5, WirePlumber 0.4.17, BlueZ 5.72, EasyEffects 7.1.6, Realtek RTL8821CE (WiFi + Bluetooth).
 
 Ubuntu 26.04, PipeWire 1.6.2, WirePlumber 0.5.13, EasyEffects 8.1.2, GNOME 50, Realtek RTL8852BE (`rtw89`): kurulum uyumlu hâle getirildi (EasyEffects 8 presetleri `~/.local/share/easyeffects` altında arıyor ve GSettings kullanmıyor), kulaklıkla dinleme testi henüz yapılmadı.
+
+Ubuntu 26.04, PipeWire 1.6.2, WirePlumber 0.5.13, EasyEffects 8.1.2, Huawei FreeBuds Pro 5 (2026-12-21): bağlantı, codec uç noktaları (SBC bitpool 35, AAC 230 kbps; LDAC sunulmuyor) ve ses düzeni bu ortamda incelendi.
 
 Windows (`install.ps1`): Windows 11, Python 3.14, Equalizer APO 1.4.2, Microsoft Store'daki Spotify. APO'nun sesi gerçekten değiştirdiği ve 2.4 GHz alıcı henüz doğrulanmadı.
 
@@ -435,6 +489,7 @@ uninstall-mac.sh                   # macOS: bunları kaldırır
 LICENSE                            # MIT
 files/
 ├── bin/
+│   ├── build-aac-plugin.sh        # PipeWire AAC eklentisini (libspa-codec-bluez5-aac) derler; FreeBuds Pro 5 için
 │   ├── ee-preset                  # preset değiştirici (ee-preset <ad> | next)
 │   └── spotify-genre-preset       # Spotify'daki türe göre preseti değiştiren servis (Linux ön yüzü: MPRIS + EasyEffects)
 ├── camilladsp/*.yml               # macOS CamillaDSP karşılıkları (make_presets.py üretir)
@@ -449,13 +504,13 @@ files/
 ├── genres.json                    # 24 ana türün kataloğu ve alt türleri (subgenres: ad, ana tür, sanatçılar, keywords): ad, aile, MusicBrainz anahtar kelimeleri, Deezer eşlemesi, Türkçe karşılıklar, varsayılan 5, genel türler, eski adların ana türe eşlemesi (make_presets.py üretir)
 ├── gnome/
 │   ├── dynamic-music-pill.ini     # Dynamic Music Pill ayarları (dconf)
-│   └── arctis-preset-menu@muhammetaliyoldar/  # üst bar menüsü: preset, kilit, kaynak, dönem, istatistik, sabitle/gizle (tür takibiyle kurulur)
+│   └── genre-eq-menu@muhammetaliyoldar/  # üst bar menüsü: preset, kilit, kaynak, dönem, istatistik, sabitle/gizle (tür takibiyle kurulur)
 ├── headset/*.txt                  # kulaklığın kendi EQ'su için HeadsetControl bantları (make_presets.py üretir)
 ├── mac/
 │   └── spotify-genre-preset.py    # macOS ön yüzü (AppleScript + CamillaDSP + rumps menü çubuğu)
 ├── modprobe/                      # btusb.conf, rtw88.conf, rtw89.conf
 ├── networkmanager/                # wifi-powersave-off.conf
-├── systemd/                       # arctis-autoconnect (otomatik bağlanma) ve spotify-genre-preset (tür takibi) kullanıcı servisleri
+├── systemd/                       # kulaklik-autoconnect.{sh,service} (otomatik bağlanma) ve spotify-genre-preset (tür takibi) kullanıcı servisleri
 ├── windows/
 │   └── spotify-genre-preset.pyw   # Windows ön yüzü (SMTC + Equalizer APO + pystray tepsi menüsü)
 └── wireplumber/                   # 51-arctis-a2dp-only (mikrofon kapalı) ve 51-arctis-sbc-only (mikrofon açık); her biri .lua (0.4) ve .conf (0.5+)
@@ -463,7 +518,7 @@ files/
 
 ## Proje durumu
 
-Repo 23 Ekim 2026'da oluşturuldu. Linux (Ubuntu) tarafı yukarıdaki test ortamında günlük kullanımda. 6 Kasım 2026'da Windows (Equalizer APO + tepsi menüsü) ve macOS (BlackHole + CamillaDSP + menü çubuğu) sürümleri eklendi. Üçü de aynı tür takibi çekirdeğini (`files/core/genre_core.py`) kullanıyor. 8 Kasım 2026'da Windows sürümü gerçek bir Windows 11 cihazında kuruldu ve çalıştı (APO'nun sesi değiştirmesi ve 2.4 GHz alıcı henüz doğrulanmadı). macOS sürümü henüz gerçek cihazda denenmedi.
+Repo 23 Ekim 2026'da oluşturuldu. Linux (Ubuntu) tarafı yukarıdaki test ortamında günlük kullanımda. 6 Kasım 2026'da Windows (Equalizer APO + tepsi menüsü) ve macOS (BlackHole + CamillaDSP + menü çubuğu) sürümleri eklendi. Üçü de aynı tür takibi çekirdeğini (`files/core/genre_core.py`) kullanıyor. 8 Kasım 2026'da Windows sürümü gerçek bir Windows 11 cihazında kuruldu ve çalıştı (APO'nun sesi değiştirmesi ve 2.4 GHz alıcı henüz doğrulanmadı). macOS sürümü henüz gerçek cihazda denenmedi. FreeBuds Pro 5 ve Ubuntu 26.04 21 Aralık 2026'da bu ortamda incelendi; proje genre-eq adıyla Bluetooth kulaklık düzeltmeleri ve türe göre EQ olarak genelleştirildi.
 
 ## Lisans
 

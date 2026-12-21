@@ -1,7 +1,7 @@
 #!/bin/bash
-# Bluetooth kulaklık (SteelSeries Arctis Nova 3P, Huawei FreeBuds Pro 5) - Ubuntu/PipeWire düzeltmeleri,
-# kulaklığa göre EasyEffects presetleri, hızlı preset geçişi ve Dynamic Music Pill. Hangilerinin
-# kurulacağını başta sorar. Normal kullanıcı olarak çalıştır (sudo ile DEĞİL);
+# genre-eq: Bluetooth kulaklık için Ubuntu/PipeWire düzeltmeleri, kulaklığa göre EasyEffects tür presetleri
+# (profiller: Arctis Nova 3P, FreeBuds Pro 5), Spotify tür takibi, hızlı preset geçişi ve Dynamic Music Pill.
+# Hangilerinin kurulacağını başta sorar. Normal kullanıcı olarak çalıştır (sudo ile DEĞİL);
 # gerektiğinde sudo kendisi sorulur.
 set -e
 
@@ -23,6 +23,10 @@ ask "Bağlantı düzeltmeleri: güç tasarrufu kapalı, otomatik bağlanma, code
 # Codec listesi WirePlumber'da bilgisayar başına tek ayar (kulaklık başına olmuyor)
 [ -n "$DO_BT" ] && ask "  Bu bilgisayara Arctis Nova 3P bağlanacak mı? (codec SBC'ye kilitlenir: Arctis LDAC/aptX sorgusunda kapanıyor; FreeBuds da SBC'ye düşer. Hayır: kulaklığın sunduğu en iyi codec)" && ARCTIS=1
 [ -n "$ARCTIS" ] && ask "  Bluetooth mikrofonu kapatılsın mı? (test edilen ayar; açık kalırsa kopmalar geri gelebilir)" && MIC_OFF=1
+# Ubuntu'nun PipeWire'ında AAC eklentisi yok (fdk-aac lisansı); FreeBuds Pro 5 bilgisayara yalnız SBC ve AAC sunuyor
+[ -n "$DO_BT" ] && [ -z "$ARCTIS" ] && command -v apt-get >/dev/null && \
+    ! compgen -G '/usr/lib/*/spa-0.2/bluez5/libspa-codec-bluez5-aac.so' >/dev/null && \
+    ask "  AAC eklentisi derlensin mi? (FreeBuds gibi AAC destekli kulaklıklar SBC yerine AAC kullanır; PipeWire kaynağı indirilir, sudo ister)" && DO_AAC=1
 ask "Ses presetleri: EasyEffects, tür presetleri ve Ctrl+Alt kısayolları" && DO_EE=1
 [ -n "$DO_EE" ] && ask "  Spotify'da çalan şarkının türüne göre preset kendiliğinden değişsin mi? (sanatçı ve şarkı adı Deezer ve MusicBrainz'e sorulur)" && DO_GENRE=1
 if [ -n "$DO_GENRE" ]; then
@@ -80,7 +84,7 @@ if [ -n "$DO_BT" ]; then
     [ -n "$MIC_OFF" ] && WP_FILE=51-arctis-a2dp-only || WP_FILE=51-arctis-sbc-only
     WP_VER=$(wireplumber --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+' | head -1)
     if [ -z "$ARCTIS" ]; then
-        say "Codec kilidi yok: kulaklığın sunduğu en iyi codec kullanılır (FreeBuds Pro 5: LDAC, Huawei uygulamasında 'Ses kalitesi öncelikli' açıksa)"
+        say "Codec kilidi yok: kulaklığın sunduğu en iyi codec kullanılır (FreeBuds Pro 5: AAC eklentisi varsa AAC, yoksa SBC)"
     elif [ -z "$WP_VER" ]; then
         warn "WirePlumber bulunamadı, Bluetooth codec ayarı atlandı"
     elif [ "$WP_VER" = 0.4 ]; then
@@ -91,25 +95,46 @@ if [ -n "$DO_BT" ]; then
         install -Dm 644 "$DIR/wireplumber/$WP_FILE.conf" ~/.config/wireplumber/wireplumber.conf.d/$WP_FILE.conf
     fi
 
-    # 3) Oturum açılışında otomatik bağlanma servisi
+    # 2b) AAC eklentisi; derlenemezse kurulum durmaz, kulaklık SBC ile çalışır
+    if [ -n "$DO_AAC" ]; then
+        bash "$DIR/bin/build-aac-plugin.sh" && AAC_BUILT=1 || \
+            warn "AAC eklentisi kurulamadı, SBC ile devam (sonra tekrar: $DIR/bin/build-aac-plugin.sh)"
+    fi
+
+    # 3) Oturum açılışında otomatik bağlanma servisi (eski adıyla kuruluysa kaldırılır, ikisi birden çalışmasın)
+    if [ -f ~/.config/systemd/user/arctis-autoconnect.service ]; then
+        systemctl --user disable --now arctis-autoconnect.service || true
+        rm -f ~/.config/systemd/user/arctis-autoconnect.service ~/.local/bin/arctis-autoconnect.sh
+    fi
     say "Otomatik bağlanma servisi kuruluyor"
-    install -Dm 755 "$DIR/systemd/arctis-autoconnect.sh" ~/.local/bin/arctis-autoconnect.sh
-    install -Dm 644 "$DIR/systemd/arctis-autoconnect.service" ~/.config/systemd/user/arctis-autoconnect.service
+    install -Dm 755 "$DIR/systemd/kulaklik-autoconnect.sh" ~/.local/bin/kulaklik-autoconnect.sh
+    install -Dm 644 "$DIR/systemd/kulaklik-autoconnect.service" ~/.config/systemd/user/kulaklik-autoconnect.service
     systemctl --user daemon-reload
-    systemctl --user enable arctis-autoconnect.service
+    systemctl --user enable kulaklik-autoconnect.service
 fi
 
 # 4) EasyEffects presetleri + kulaklık bağlanınca otomatik yükleme
-if [ -n "$DO_EE" ] && flatpak info com.github.wwmm.easyeffects >/dev/null 2>&1; then
+if flatpak info com.github.wwmm.easyeffects >/dev/null 2>&1; then
     EE_DIR=~/.var/app/com.github.wwmm.easyeffects/config/easyeffects
     # EasyEffects 8+ presetleri config değil data klasöründe arar
-    flatpak info com.github.wwmm.easyeffects | grep -qE 'Version: *([89]|[1-9][0-9])\.' && \
+    if flatpak info com.github.wwmm.easyeffects | grep -qE 'Version: *([89]|[1-9][0-9])\.'; then
+        EE8=1
         EE_DIR=~/.var/app/com.github.wwmm.easyeffects/data/easyeffects
-elif [ -n "$DO_EE" ] && command -v easyeffects >/dev/null; then
+        EE_RC=~/.var/app/com.github.wwmm.easyeffects/config/easyeffects/db/easyeffectsrc
+        [ -f "$EE_RC" ] || EE_RC=""
+    fi
+elif command -v easyeffects >/dev/null; then
     EE_DIR=~/.config/easyeffects
     # EasyEffects 8+ GSettings kullanmıyor, presetleri ~/.local/share altında arıyor
-    gsettings list-schemas | grep -qx com.github.wwmm.easyeffects || EE_DIR=~/.local/share/easyeffects
+    if ! gsettings list-schemas | grep -qx com.github.wwmm.easyeffects; then
+        EE8=1
+        EE_DIR=~/.local/share/easyeffects
+        EE_RC=~/.config/easyeffects/db/easyeffectsrc
+    fi
 fi
+# EasyEffects 8'de --gapplication-service PipeWire'a bağlanmadan asılı kalıyor; arka planda -w ile başlar
+[ -n "$EE8" ] && EE_FLAG=-w || EE_FLAG=--gapplication-service
+[ -n "$DO_EE" ] || { EE_DIR=""; EE_RC=""; }
 
 if [ -n "$EE_DIR" ]; then
     # Her kulaklığın kendi preset seti var (aynı tür adları, farklı düzeltme). Bağlı kulaklığınki, yoksa eşleşmiş
@@ -165,8 +190,9 @@ EOF
 
     # Oturum açılınca arka planda başlasın; pencere kapatılınca efektler kapanmasın
     if [[ "$EE_DIR" != "$HOME"/.var/* ]]; then
-        install -Dm 644 "$DIR/easyeffects/autostart/easyeffects-service.desktop" \
-            ~/.config/autostart/easyeffects-service.desktop
+        mkdir -p ~/.config/autostart
+        sed "s/--gapplication-service/$EE_FLAG/" "$DIR/easyeffects/autostart/easyeffects-service.desktop" \
+            > ~/.config/autostart/easyeffects-service.desktop
         gsettings set com.github.wwmm.easyeffects shutdown-on-window-close false 2>/dev/null || true
         gsettings set com.github.wwmm.easyeffects last-used-output-preset "$PRESET" 2>/dev/null || true
     fi
@@ -273,8 +299,10 @@ if command -v gnome-shell >/dev/null; then
     fi
     if [ -n "$EE_DIR" ]; then
         SELECTOR="eepresetselector@ulville.github.io"
-        MENU="arctis-preset-menu@muhammetaliyoldar"
+        MENU="genre-eq-menu@muhammetaliyoldar"
+        OLD_MENU="arctis-preset-menu@muhammetaliyoldar"  # menünün eski adı, kaldırılır
         EXT_DIR=~/.local/share/gnome-shell/extensions
+        [ -d "$EXT_DIR/$OLD_MENU" ] && { disable_extension "$OLD_MENU"; rm -rf "${EXT_DIR:?}/$OLD_MENU"; }
         if [ -n "$DO_GENRE" ]; then
             # Kendi menümüz (kilit + en çok dinlenen 5 + Genel) tüm presetleri listeleyen Selector'ın yerine geçer
             say "Preset menüsü kuruluyor (kilit + en çok dinlenen 5 preset + Genel)"
@@ -289,18 +317,62 @@ if command -v gnome-shell >/dev/null; then
     fi
 fi
 
-# 7) Ayarları uygula. EasyEffects açıkken WirePlumber yeniden başlarsa
-#    ses bağlantıları kopuyor, o yüzden EasyEffects de yeniden başlatılır.
+# 7) Ayarları uygula. EasyEffects açıkken WirePlumber yeniden başlarsa ses bağlantıları kopuyor, EasyEffects 8 de
+#    kapanırken ayar dosyasını yeniden yazıyor; o yüzden EasyEffects kapatılır, ayarlar yazılır, sonra yeniden açılır.
+if { [ -n "$DO_BT" ] || [ -n "$EE_RC" ]; } && pgrep -x easyeffects >/dev/null; then
+    EE_RESTART=1
+    easyeffects -q || true
+    for _ in $(seq 1 10); do pgrep -x easyeffects >/dev/null || break; sleep 0.5; done
+fi
+if [ -n "$EE_RC" ]; then
+    # processAllInputs açıkken her kayıt akışı EasyEffects'in sanal mikrofonuna taşınıyor, Meet kulaklık mikrofonunu
+    # kullanamıyor. Giriş cihazı Bluetooth olmayan ilk mikrofona sabitlenir; yoksa EasyEffects Bluetooth mikrofonunu
+    # açık tutuyor ve kulaklık telefon kalitesinde (HFP) kalıyor.
+    MIC=$(pw-dump 2>/dev/null | python3 -c '
+import json, sys
+for o in json.load(sys.stdin):
+    p = (o.get("info") or {}).get("props") or {}
+    if p.get("media.class") == "Audio/Source" and p.get("device.api") == "alsa":
+        print(p["node.name"])
+        break' 2>/dev/null) || MIC=""
+    say "EasyEffects 8 ayarları: kayıt akışları işlenmiyor${MIC:+, giriş cihazı $MIC}"
+    python3 - "$EE_RC" "$MIC" <<'PY'
+import os, sys
+path, mic = sys.argv[1:3]
+want = {"EffectsPipelines": {"processAllInputs": "false"}}
+if mic:
+    want["StreamInputs"] = {"useDefaultInputDevice": "false", "inputDevice": mic}
+lines = open(path).read().splitlines() if os.path.exists(path) else []
+for group, keys in want.items():  # KConfig: [Grup] ve altında anahtar=değer; diğer grup ve anahtarlar korunur
+    head = f"[{group}]"
+    if head not in lines:
+        lines += ["", head] if lines else [head]
+    start = lines.index(head) + 1
+    end = next((i for i in range(start, len(lines)) if lines[i].startswith("[")), len(lines))
+    for key, value in keys.items():
+        i = next((i for i in range(start, end) if lines[i].split("=", 1)[0].strip() == key), None)
+        if i is None:
+            lines.insert(start, f"{key}={value}")
+            end += 1
+        else:
+            lines[i] = f"{key}={value}"
+os.makedirs(os.path.dirname(path), exist_ok=True)
+open(path, "w").write("\n".join(lines) + "\n")
+PY
+fi
 if [ -n "$DO_BT" ]; then
-    say "WirePlumber yeniden başlatılıyor (kulaklık birkaç saniye kopabilir)"
-    systemctl --user restart wireplumber
-    if pgrep -x easyeffects >/dev/null; then
-        sleep 3
-        easyeffects -q || true
-        sleep 2
-        setsid -f easyeffects --gapplication-service >/dev/null 2>&1
+    if [ -n "$AAC_BUILT" ]; then
+        say "PipeWire ve WirePlumber yeniden başlatılıyor (AAC eklentisi için; ses birkaç saniye kopabilir)"
+        systemctl --user restart pipewire wireplumber
+    else
+        say "WirePlumber yeniden başlatılıyor (kulaklık birkaç saniye kopabilir)"
+        systemctl --user restart wireplumber
     fi
-    systemctl --user start arctis-autoconnect.service --no-block
+    systemctl --user start kulaklik-autoconnect.service --no-block
+fi
+if [ -n "$EE_RESTART" ]; then
+    sleep 3
+    setsid -f easyeffects "$EE_FLAG" >/dev/null 2>&1
 fi
 
 echo
@@ -310,5 +382,6 @@ say "Kurulum tamam."
 [ -n "$EE_DIR" ] && [ "$MODE" = hesap ] && [ ! -f ~/.config/spotify-genre-preset/spotify.json ] && \
     echo "    Spotify hesabı bağlı değil: spotify-genre-preset --login (README: Spotify hesabını bağlama)"
 [ -n "$DO_PILL$EE_DIR" ] && echo "    Üst bardaki uzantılar görünmezse oturumu kapatıp aç."
+[ -n "$AAC_BUILT" ] && echo "    AAC için kulaklığın bağlantısını kesip yeniden bağla ve Spotify'ı kapatıp aç."
 [ -n "$NEED_REBOOT" ] && warn "WiFi sürücü ayarlarının devreye girmesi için bilgisayarı yeniden başlat."
 exit 0

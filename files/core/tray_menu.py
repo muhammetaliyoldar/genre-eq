@@ -1,6 +1,6 @@
 """Windows ve macOS ön yüzlerinin ortak parçası: menü ve şarkı takip döngüsü (Linux'ta GNOME uzantısı ve servis var).
 
-Menü GNOME uzantısındakiyle aynı (files/gnome/arctis-preset-menu@muhammetaliyoldar/extension.js): servisin
+Menü GNOME uzantısındakiyle aynı (files/gnome/genre-eq-menu@muhammetaliyoldar/extension.js): servisin
 hesapladığı satırlar (en çok dinlenen 5 tür, Genel, çalan alt tür) ve yüklü preset; satıra tıklama preseti uygular,
 kilit varsa kilidi o presete taşır. GNOME'daki satır başı kilit düğmesinin yerine "Kilitle" alt menüsü var. Kaynak,
 Dönem, İstatistik, Menüde sabitle ve Menüde gizle aynı. items() araç takımından bağımsız bir öğe ağacı döner; ön yüz

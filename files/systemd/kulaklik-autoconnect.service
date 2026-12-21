@@ -5,7 +5,7 @@ After=wireplumber.service
 [Service]
 Type=oneshot
 ExecStartPre=/bin/sleep 8
-ExecStart=%h/.local/bin/arctis-autoconnect.sh
+ExecStart=%h/.local/bin/kulaklik-autoconnect.sh
 
 [Install]
 WantedBy=default.target

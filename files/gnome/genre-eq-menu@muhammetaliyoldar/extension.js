@@ -41,7 +41,7 @@ function readText(path) {
         return new TextDecoder().decode(bytes);
     } catch (e) {
         if (!e.matches?.(Gio.IOErrorEnum, Gio.IOErrorEnum.NOT_FOUND))
-            logError(e, `arctis-preset-menu: ${path} okunamadı`);
+            logError(e, `genre-eq-menu: ${path} okunamadı`);
         return null;
     }
 }
@@ -51,7 +51,7 @@ function readJson(path) {
     try {
         return text === null ? null : JSON.parse(text);
     } catch (e) {
-        logError(e, `arctis-preset-menu: ${path} bozuk`);
+        logError(e, `genre-eq-menu: ${path} bozuk`);
         return null;
     }
 }
@@ -81,7 +81,7 @@ function openLogin() {
 const Indicator = GObject.registerClass(
 class Indicator extends PanelMenu.Button {
     _init(settings) {
-        super._init(0.5, 'Arctis Preset'); // 0.5: menü simgenin ortasından açılır
+        super._init(0.5, 'Genre EQ Preset'); // 0.5: menü simgenin ortasından açılır
         this._settings = settings;
         this._rows = [];
         this._rowsKey = null;
@@ -285,7 +285,7 @@ class Indicator extends PanelMenu.Button {
     }
 });
 
-export default class ArctisPresetMenu extends Extension {
+export default class GenreEqMenu extends Extension {
     enable() {
         const schema = Gio.SettingsSchemaSource.get_default().lookup(EE_SCHEMA, true);
         this._indicator = new Indicator(schema ? new Gio.Settings({schema_id: EE_SCHEMA}) : null);

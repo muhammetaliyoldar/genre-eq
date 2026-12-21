@@ -125,7 +125,7 @@ def nova(ls=2.5, mud=-4.0, mid=2.0, presence=4.0, air=-3.5, hp=20.0):
 # Kulaklık profilleri: ad (Bluetooth adında geçer; servis çıkıştaki kulaklığı bununla tanır), düzeltme bantları
 # ve SBC'ye kilitli mi. Tür eğrileri Arctis'te kulakla ayarlandı: tür = Arctis düzeltmesi (nova()) + türün
 # zevk farkı (nova() ayarlarından sapması). Başka kulaklıkta Arctis düzeltmesinin yerine o kulaklığınki gelir,
-# zevk farkı aynı kalır. Yeni kulaklık: files/systemd/arctis-autoconnect.sh'daki listeye de ekle.
+# zevk farkı aynı kalır. Yeni kulaklık: files/systemd/kulaklik-autoconnect.sh'daki listeye de ekle.
 HEADPHONES = {
     "Arctis Nova 3P": dict(bands=nova()[1:], sbc=True),
     # Ölçümler (squig.link, 711 tipi düzenek, ANC açık, Huawei uygulamasında EQ "Dengeli"; 2026-12-21):
